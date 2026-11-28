@@ -23,10 +23,9 @@ const CONFIG = {
   // id del barbero (igual que en data.js) → nombre que se busca en los títulos de los eventos
   BARBEROS: {
     javier: 'Javier',
-    staff: 'Staff',
-    emiliano: 'Emiliano',
-    tadeo: 'Tadeo',
     diego: 'Diego',
+    tadeo: 'Tadeo',
+    emiliano: 'Emiliano',
   },
 
   // Igual que en data.js. Día: 1 = lunes ... 7 = domingo. [apertura, cierre] en horas.

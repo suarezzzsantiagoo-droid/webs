@@ -1,9 +1,17 @@
 (function () {
   "use strict";
   const D = window.CUTMAN;
+  if (!D || !Array.isArray(D.servicios) || !Array.isArray(D.profesionales) || !Array.isArray(D.sucursales)) {
+    // data.js no cargó o tiene un error de escritura: mostramos un aviso en lugar de una página rota
+    document.body.innerHTML = '<div style="padding:48px 20px;text-align:center;font-family:system-ui,sans-serif;color:#f1e9dc;background:#0c0a08;min-height:100vh">'
+      + '<h1 style="font-weight:500">The Cutman Co.</h1><p>Estamos actualizando la página. Volvé a intentar en unos minutos.</p></div>';
+    console.error("data.js no se pudo leer. Revisá que no falten comas, comillas o llaves.");
+    return;
+  }
   const API = (D.apiUrl || "").trim();
   const $ = (s, el = document) => el.querySelector(s);
-  const money = (n) => "$" + n.toLocaleString("es-AR");
+  // formato propio (igual en todos los navegadores): 30000 → $30.000
+  const money = (n) => "$" + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
   const DIAS_LARGO = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -16,6 +24,28 @@
 
   /* ---------------- Landing ---------------- */
   $("#wa-hero").href = waLink("Hola! Quiero hacer una consulta.");
+  if (D.rating) $("#hero-rating").innerHTML = `<span class="stars" aria-hidden="true">★★★★★</span> ${Number(D.rating.estrellas).toFixed(1)} · ${esc(D.rating.resenas)} reseñas`;
+  else $("#hero-rating").remove();
+  if (D.promo) $("#hero-promo").innerHTML = `<span class="tag">${esc(D.promo)}</span>`;
+  else $("#hero-promo").remove();
+  $("#sticky-label").textContent = "Reservá tu turno" + (D.promoCorto ? " · " + D.promoCorto : "");
+  $("#branches-title").textContent = D.sucursales.length === 2 ? "Dos sucursales en Tigre." : D.sucursales.length === 1 ? "Nuestra sucursal." : "Nuestras sucursales.";
+
+  // Horarios agrupados: "Lunes a viernes 10 a 20 hs", "Sábados 10 a 19 hs", "Domingos Cerrado"
+  (function renderHours() {
+    const nombres = ["Domingos", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábados"];
+    const orden = [1, 2, 3, 4, 5, 6, 0], grupos = [];
+    const txt = (h) => h ? `${h[0]} a ${h[1]} hs` : "Cerrado";
+    orden.forEach((d) => {
+      const t = txt(D.horarios[d]), g = grupos[grupos.length - 1];
+      if (g && g.t === t) g.dias.push(d); else grupos.push({ t, dias: [d] });
+    });
+    $("#hours").innerHTML = grupos.map((g) => {
+      const a = nombres[g.dias[0]], b = nombres[g.dias[g.dias.length - 1]];
+      const label = g.dias.length === 1 ? a : g.dias.length === 2 ? `${a} y ${b.toLowerCase()}` : `${a} a ${b.toLowerCase()}`;
+      return `<div><span>${label}</span><strong>${g.t}</strong></div>`;
+    }).join("");
+  })();
   $("#wa-footer").href = waLink();
   $("#ig-footer").href = D.instagram;
 
@@ -34,6 +64,13 @@
       <strong>${esc(p.nombre)}</strong><span>${esc(p.rol)} · ${p.sucursales.map((id) => esc(D.sucursales.find((s) => s.id === id).nombre)).join(", ")}</span>
     </div>`).join("");
 
+  const menuPrice = (s) => {
+    const ps = [s.staff, s.senior].filter((x) => typeof x === "number");
+    return (ps.length > 1 && Math.min(...ps) !== Math.max(...ps) ? "desde " : "") + money(Math.min(...ps));
+  };
+  const seniors = D.profesionales.filter((p) => p.tarifa === "senior").map((p) => p.nombre);
+  $("#menu-note").textContent = seniors.length ? `Los precios con ${seniors.join(" y ")} (Master Barber) son un poco más altos. Al reservar ves el precio exacto.` : "";
+
   let menuCat = D.categorias[0].id;
   function renderMenu() {
     $("#menu-chips").innerHTML = D.categorias.map((c) =>
@@ -41,7 +78,7 @@
     $("#menu-list").innerHTML = D.servicios.filter((s) => s.cat === menuCat).map((s) => `
       <div class="menu-row">
         <span class="name">${esc(s.nombre)}</span>
-        <span class="price">${money(s.staff ?? s.senior)}</span>
+        <span class="price">${menuPrice(s)}</span>
         <span class="meta">${s.min} min${s.desc ? " · " + esc(s.desc) : ""}</span>
       </div>`).join("");
   }

@@ -6,6 +6,12 @@
   <title>The Cutman Co. — Reservá tu turno</title>
   <meta name="description" content="Barbería en Tigre. Reservá tu turno online en VEN Street Center o Vila Terra y obtené 10% OFF.">
   <meta name="theme-color" content="#0c0a08">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Cutman Co. — Reservá tu turno">
+  <meta property="og:description" content="No venís solo a cortarte el pelo. Reservá online en VEN Street Center o Vila Terra.">
+  <meta property="og:image" content="img/equipo.jpg">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0a08'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' font-weight='700' text-anchor='middle' fill='%23c9a26a'%3EC%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="img/javier.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -28,15 +34,15 @@
     <div class="hero-img" aria-hidden="true"></div>
     <div class="hero-glow" aria-hidden="true"></div>
     <p class="eyebrow">Barber &amp; Outfitters · Tigre</p>
-    <h1>No venís solo a<br>cortarte el pelo.</h1>
+    <h1>No venís solo a<br class="br-wide"> cortarte el pelo.</h1>
     <p class="lead">Venís a vivir una <em>experiencia completa</em>.</p>
     <div class="hero-cta">
       <button class="btn btn-gold" data-open-booking>Reservá tu turno</button>
       <a class="btn btn-ghost" id="wa-hero" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
     </div>
     <ul class="hero-badges">
-      <li><span class="stars" aria-hidden="true">★★★★★</span> 5.0 · 220 reseñas</li>
-      <li><span class="tag">10% OFF</span> reservando online</li>
+      <li id="hero-rating"><span class="stars" aria-hidden="true">★★★★★</span> 5.0 · 220 reseñas</li>
+      <li id="hero-promo"><span class="tag">10% OFF</span> reservando online</li>
       <li>Confirmación por WhatsApp</li>
     </ul>
   </section>
@@ -78,19 +84,15 @@
     <h2>Elegí tu experiencia.</h2>
     <div class="chips" id="menu-chips" role="tablist"></div>
     <div class="menu" id="menu-list"></div>
-    <p class="note">Precios con el staff. Con Javier (Master Barber) pueden variar.</p>
+    <p class="note" id="menu-note"></p>
   </section>
 
   <!-- SUCURSALES -->
   <section class="section" id="sucursales">
     <p class="eyebrow">Dónde estamos</p>
-    <h2>Dos sucursales en Tigre.</h2>
+    <h2 id="branches-title">Dos sucursales en Tigre.</h2>
     <div class="branches" id="branches"></div>
-    <div class="hours">
-      <div><span>Lunes a viernes</span><strong>10 a 20 hs</strong></div>
-      <div><span>Sábados</span><strong>10 a 19 hs</strong></div>
-      <div><span>Domingos</span><strong>Cerrado</strong></div>
-    </div>
+    <div class="hours" id="hours"></div>
   </section>
 
   <section class="cta-final">
@@ -107,7 +109,7 @@
 
 <!-- Barra fija en el celular -->
 <div class="sticky-cta">
-  <button class="btn btn-gold btn-block" data-open-booking>Reservá tu turno · 10% OFF</button>
+  <button class="btn btn-gold btn-block" data-open-booking><span id="sticky-label">Reservá tu turno · 10% OFF</span></button>
 </div>
 
 <!-- ============ RESERVA ============ -->

@@ -10,7 +10,8 @@ window.CUTMAN = {
   whatsapp: "5491162258491",          // formato internacional, sin + ni espacios
   instagram: "https://instagram.com/cutmanco.ar",
   rating: { estrellas: 5, resenas: 220 },
-  promo: "10% OFF reservando online",
+  promo: "10% OFF reservando online",   // dejar "" si no hay promoción
+  promoCorto: "10% OFF",                // versión corta para el botón del celular
 
   /* Google Calendar (uno solo para toda la barbería):
      pegá acá la URL de la "Aplicación web" de Google Apps Script
@@ -42,14 +43,16 @@ window.CUTMAN = {
   ],
 
   profesionales: [
-    // foto: ruta a la imagen (cuadrada). null = muestra la inicial.
-    // horarios (opcional): si un barbero no trabaja todo el horario del local, se le pone el suyo.
+    // id: identificador interno (sin espacios ni acentos). No cambiarlo una vez que se usa.
+    // tarifa: "senior" = precio de la columna senior · "staff" = precio de la columna staff.
+    // sucursales: en qué sucursal atiende (ids de arriba: "ven" o "vila").
+    // foto: imagen cuadrada dentro de la carpeta img. null = muestra la inicial del nombre.
+    // horarios (opcional): si no trabaja todo el horario del local, se le pone el suyo.
     //   Ej: horarios: { 1: [10, 16], 3: [14, 20], 6: [10, 19] }  → lunes, miércoles y sábado.
-    { id: "javier",   nombre: "Javier",   rol: "Master Barber", tarifa: "senior", sucursales: ["ven"],  foto: null },
-    { id: "emiliano", nombre: "Emiliano", rol: "Barber",        tarifa: "staff",  sucursales: ["vila"], foto: "img/emiliano.jpg" },
-    { id: "tadeo",    nombre: "Tadeo",    rol: "Barber",        tarifa: "staff",  sucursales: ["vila"], foto: "img/tadeo.jpg" },
+    { id: "javier",   nombre: "Javier",   rol: "Master Barber", tarifa: "senior", sucursales: ["ven"],  foto: "img/javier.jpg" },
     { id: "diego",    nombre: "Diego",    rol: "Barber",        tarifa: "staff",  sucursales: ["ven"],  foto: "img/diego.jpg" },
-    { id: "staff",    nombre: "Staff",    rol: "Equipo Cutman", tarifa: "staff",  sucursales: ["ven"],  foto: null },
+    { id: "tadeo",    nombre: "Tadeo",    rol: "Barber",        tarifa: "staff",  sucursales: ["vila"], foto: "img/tadeo.jpg" },
+    { id: "emiliano", nombre: "Emiliano", rol: "Barber",        tarifa: "staff",  sucursales: ["vila"], foto: "img/emiliano.jpg" },
   ],
 
   categorias: [
