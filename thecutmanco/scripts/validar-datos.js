@@ -75,7 +75,6 @@ idsUnicos(pros, "profesionales");
 pros.forEach((p) => {
   const q = `Profesional "${p.nombre || p.id}"`;
   if (!p.nombre) err(`${q}: falta el nombre.`);
-  if (p.tarifa !== "staff" && p.tarifa !== "senior") err(`${q}: "tarifa" tiene que ser "staff" o "senior".`);
   if (!Array.isArray(p.sucursales) || !p.sucursales.length) err(`${q}: falta "sucursales", ej: ["ven"].`);
   else p.sucursales.forEach((id) => { if (!idsSuc.has(id)) err(`${q}: la sucursal "${id}" no existe. Opciones: ${[...idsSuc].join(", ")}.`); });
   if (p.foto != null) {
@@ -96,14 +95,10 @@ servicios.forEach((s) => {
   if (!s.nombre) err(`${q}: falta el nombre.`);
   if (!idsCat.has(s.cat)) err(`${q}: la categoría "${s.cat}" no existe. Opciones: ${[...idsCat].join(", ")}.`);
   if (!esNum(s.min) || s.min < 5 || s.min > 240) err(`${q}: "min" (duración) tiene que ser un número de minutos, ej: 30.`);
-  ["staff", "senior"].forEach((t) => {
-    if (s[t] !== null && !(esNum(s[t]) && s[t] >= 0)) err(`${q}: el precio "${t}" tiene que ser un número sin puntos ni $ (ej: 26000) o null.`);
-    // 26.000 escrito con punto se lee como 26: lo frenamos
-    else if (esNum(s[t]) && (s[t] < 1000 || !Number.isInteger(s[t]))) err(`${q}: el precio "${t}" quedó en ${s[t]}. ¿Lo escribiste con punto? Va sin punto: 26000, no 26.000.`);
-  });
-  if (s.staff == null && s.senior == null) err(`${q}: tiene que tener al menos un precio.`);
-  const alguien = pros.some((p) => s[p.tarifa] != null);
-  if (!alguien) err(`${q}: ningún profesional puede hacerlo con esos precios.`);
+  if (!esNum(s.precio)) err(`${q}: "precio" tiene que ser un número sin puntos ni $ (ej: 26000).`);
+  // 26.000 escrito con punto se lee como 26: lo frenamos
+  else if (s.precio < 1000 || !Number.isInteger(s.precio)) err(`${q}: el precio quedó en ${s.precio}. ¿Lo escribiste con punto? Va sin punto: 26000, no 26.000.`);
+  if ("staff" in s || "senior" in s) err(`${q}: ahora hay un solo precio. Usá "precio: 26000" en lugar de "staff" y "senior".`);
 });
 cats.forEach((c) => { if (!servicios.some((s) => s.cat === c.id)) err(`La categoría "${c.nombre}" no tiene servicios (borrala o agregale uno).`); });
 

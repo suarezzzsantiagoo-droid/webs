@@ -35,36 +35,27 @@ Entrá a la pestaña **"Actions"** del repositorio. El último cambio tiene que 
 
 | ✅ Bien | ❌ Mal | Por qué |
 |---|---|---|
-| `staff: 26000,` | `staff: 26.000,` | Los precios van **sin puntos** y sin `$` |
+| `precio: 26000,` | `precio: 26.000,` | Los precios van **sin puntos** y sin `$` |
 | `nombre: "Rasurado Completo",` | `nombre: Rasurado Completo,` | Los textos van **entre comillas** |
 | `min: 30,` | `min: "30 min",` | La duración es **solo el número** de minutos |
 | `... },` al final de cada renglón | `... }` sin coma | Cada servicio termina con **`},`** |
 
-**No borres ni cambies** las palabras que están antes de los dos puntos (`nombre:`, `staff:`, `min:`, etc.). Solo cambiá lo que está **después**.
+**No borres ni cambies** las palabras que están antes de los dos puntos (`nombre:`, `precio:`, `min:`, etc.). Solo cambiá lo que está **después**.
 
 ---
 
 ## 1. Cambiar un precio
 
-Buscá el servicio en `data.js` (con **Ctrl + F** en Windows o **Cmd + F** en Mac). Cada servicio se ve así:
+El precio es **el mismo con cualquier barbero y en las dos sucursales**. Buscá el servicio en `data.js` (con **Ctrl + F** en Windows o **Cmd + F** en Mac). Cada servicio se ve así:
 
 ```js
-{ id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, staff: 26000, senior: 29000 },
+{ id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, precio: 26000 },
 ```
 
-- **`staff`** es el precio con **Diego, Tadeo y Emiliano**.
-- **`senior`** es el precio con **Javier**.
-
-Para subir el Rasurado a $28.000 con el staff y a $31.000 con Javier:
+Para subir el Rasurado a $28.000, cambiá solo el número:
 
 ```js
-{ id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, staff: 28000, senior: 31000 },
-```
-
-Si un servicio **no lo hace Javier**, su precio senior va en `null` (sin comillas):
-
-```js
-{ id: "corte-diseno", cat: "corte", nombre: "Corte + Diseño + Lavado", min: 30, staff: 30000, senior: null },
+{ id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, precio: 28000 },
 ```
 
 ## 2. Cambiar el nombre o la duración de un servicio
@@ -72,7 +63,7 @@ Si un servicio **no lo hace Javier**, su precio senior va en `null` (sin comilla
 Cambiá el texto entre comillas de `nombre:` o el número de `min:`:
 
 ```js
-{ id: "shaver", cat: "combo", nombre: "Corte & Barba Express", min: 40, staff: 27000, senior: 30000 },
+{ id: "shaver", cat: "combo", nombre: "Corte & Barba Express", min: 40, precio: 27000 },
 ```
 
 La duración define cuánto tiempo se bloquea en el calendario.
@@ -83,16 +74,16 @@ Copiá el renglón de un servicio parecido, pegalo abajo y cambiá:
 
 - **`id`:** un nombre interno nuevo, en minúsculas, sin espacios ni acentos y que no se repita. Por ejemplo, `"perfilado-cejas"`.
 - **`cat`:** la categoría, que puede ser `"corte"`, `"combo"`, `"barba"` o `"ninos"`.
-- **`nombre`, `min`, `staff` y `senior`.**
+- **`nombre`, `min` y `precio`.**
 
 ```js
-{ id: "perfilado-cejas", cat: "barba", nombre: "Perfilado de Cejas", min: 15, staff: 8000, senior: 9000 },
+{ id: "perfilado-cejas", cat: "barba", nombre: "Perfilado de Cejas", min: 15, precio: 8000 },
 ```
 
 Para agregarle una descripción o marcarlo como "Más pedido":
 
 ```js
-{ id: "perfilado-cejas", cat: "barba", nombre: "Perfilado de Cejas", min: 15, staff: 8000, senior: 9000,
+{ id: "perfilado-cejas", cat: "barba", nombre: "Perfilado de Cejas", min: 15, precio: 8000,
   desc: "Definición con navaja y pinza.", destacado: true },
 ```
 
@@ -128,7 +119,7 @@ Por ejemplo, para abrir los domingos de 11 a 15: `0: [11, 15],`
 Para que **un solo barbero** tenga otro horario (por ejemplo, Diego solo lunes y sábados), agregale `horarios` en su renglón:
 
 ```js
-{ id: "diego", nombre: "Diego", rol: "Barber", tarifa: "staff", sucursales: ["ven"], foto: "img/diego.jpg",
+{ id: "diego", nombre: "Diego", rol: "Barber", sucursales: ["ven"], foto: "img/diego.jpg",
   horarios: { 1: [10, 20], 6: [10, 19] } },
 ```
 
@@ -143,10 +134,9 @@ Para que **un solo barbero** tenga otro horario (por ejemplo, Diego solo lunes y
 **Después, agregalo en `data.js`**, dentro de `profesionales`:
 
 ```js
-{ id: "lucas", nombre: "Lucas", rol: "Barber", tarifa: "staff", sucursales: ["vila"], foto: "img/lucas.jpg" },
+{ id: "lucas", nombre: "Lucas", rol: "Barber", sucursales: ["vila"], foto: "img/lucas.jpg" },
 ```
 
-- **`tarifa`:** `"staff"` (precios normales) o `"senior"` (precios como Javier).
 - **`sucursales`:** `["ven"]` = VEN Street Center, `["vila"]` = Vila Terra, `["ven", "vila"]` = las dos.
 - Sin foto, poné `foto: null` y se muestra su inicial.
 

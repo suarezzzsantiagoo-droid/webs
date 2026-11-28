@@ -59,17 +59,12 @@
       </div>
     </article>`).join("");
 
-  $("#team").innerHTML = D.profesionales.filter((p) => p.id !== "staff").map((p) => `
+  $("#team").innerHTML = D.profesionales.map((p) => `
     <div class="member">${avatar(p, "avatar avatar-lg")}
       <strong>${esc(p.nombre)}</strong><span>${esc(p.rol)} · ${p.sucursales.map((id) => esc(D.sucursales.find((s) => s.id === id).nombre)).join(", ")}</span>
     </div>`).join("");
 
-  const menuPrice = (s) => {
-    const ps = [s.staff, s.senior].filter((x) => typeof x === "number");
-    return (ps.length > 1 && Math.min(...ps) !== Math.max(...ps) ? "desde " : "") + money(Math.min(...ps));
-  };
-  const seniors = D.profesionales.filter((p) => p.tarifa === "senior").map((p) => p.nombre);
-  $("#menu-note").textContent = seniors.length ? `Los precios con ${seniors.join(" y ")} (Master Barber) son un poco más altos. Al reservar ves el precio exacto.` : "";
+  $("#menu-note").textContent = "Mismo precio con cualquier barbero y en las dos sucursales.";
 
   let menuCat = D.categorias[0].id;
   function renderMenu() {
@@ -78,7 +73,7 @@
     $("#menu-list").innerHTML = D.servicios.filter((s) => s.cat === menuCat).map((s) => `
       <div class="menu-row">
         <span class="name">${esc(s.nombre)}</span>
-        <span class="price">${menuPrice(s)}</span>
+        <span class="price">${money(s.precio)}</span>
         <span class="meta">${s.min} min${s.desc ? " · " + esc(s.desc) : ""}</span>
       </div>`).join("");
   }
@@ -114,14 +109,10 @@
   const getSuc = () => D.sucursales.find((s) => s.id === state.sucursal);
   const getSrv = () => D.servicios.find((s) => s.id === state.servicio);
   const proById = (id) => D.profesionales.find((p) => p.id === id);
-  const priceOf = (srv, pro) => srv[pro.tarifa];
-  // barberos de la sucursal que hacen el servicio
-  const prosFor = (srv, suc = state.sucursal) => D.profesionales.filter((p) => p.sucursales.includes(suc) && priceOf(srv, p) != null);
-  const priceRange = (srv) => {
-    const ps = prosFor(srv).map((p) => priceOf(srv, p));
-    return { min: Math.min(...ps), max: Math.max(...ps) };
-  };
-  const priceLabel = (srv) => { const r = priceRange(srv); return (r.min !== r.max ? "desde " : "") + money(r.min); };
+  // el precio es el mismo con cualquier barbero y en cualquier sucursal
+  const priceOf = (srv) => srv.precio;
+  // barberos de la sucursal (todos hacen todos los servicios)
+  const prosFor = (srv, suc = state.sucursal) => D.profesionales.filter((p) => p.sucursales.includes(suc));
   // barbero final del turno (si eligió "el primero disponible", el asignado)
   const finalPro = () => proById(state.pro === ANY ? state.asignado : state.pro);
 
@@ -179,7 +170,7 @@
     const srv = getSrv(), pro = state.pro ? finalPro() : null;
     let html = "";
     if (state.sucursal) html = `<strong>${esc(getSuc().nombre)}</strong>`;
-    if (srv) html = `<strong>${esc(srv.nombre)}</strong>${pro ? money(priceOf(srv, pro)) : priceLabel(srv)} · ${srv.min} min`;
+    if (srv) html = `<strong>${esc(srv.nombre)}</strong>${money(priceOf(srv))} · ${srv.min} min`;
     if (srv && state.fecha && state.hora) html = `<strong>${esc(srv.nombre)}</strong>${fmtFechaCorta(state.fecha)} · ${state.hora} hs${pro ? " · " + esc(pro.nombre) : ""}`;
     $("#bk-summary").innerHTML = html;
   }
@@ -231,7 +222,7 @@
               <span class="opt-sub">${s.min} min</span>
               ${s.desc ? `<span class="opt-desc">${esc(s.desc)}</span>` : ""}
             </span>
-            <span class="opt-price">${priceLabel(s)}</span>
+            <span class="opt-price">${money(priceOf(s))}</span>
           </button>`).join("")}</div>`).join("")}`;
     bindOpts("servicio", () => { state.hora = null; state.pro = null; });
   }
@@ -361,8 +352,8 @@
   /* Paso 3: barbero (según disponibilidad en ese día y hora) */
   function renderPro() {
     const srv = getSrv(), todos = prosFor(srv), free = libres(state.fecha, state.hora);
-    // "el primero disponible" → el de menor precio entre los libres
-    const mejor = free.slice().sort((a, b) => priceOf(srv, a) - priceOf(srv, b))[0];
+    // "el primero disponible" → el primero libre de la lista
+    const mejor = free[0];
     state.asignado = mejor ? mejor.id : null;
     if (state.pro && state.pro !== ANY && !free.some((p) => p.id === state.pro)) state.pro = null;
     if (state.pro === ANY && !mejor) state.pro = null;
@@ -375,15 +366,13 @@
           <span class="avatar">✂</span>
           <span class="opt-main"><span class="opt-title">El primero disponible</span>
           <span class="opt-sub">Te asignamos un barbero libre</span></span>
-          <span class="opt-price">${money(priceOf(srv, mejor))}</span>
         </button>` : ""}
         ${todos.map((p) => {
           const ok = free.includes(p);
           return `<button class="opt" data-val="${p.id}" aria-pressed="${state.pro === p.id}" ${ok ? "" : "disabled"}>
             ${avatar(p)}
-            <span class="opt-main"><span class="opt-title">${esc(p.nombre)}${p.tarifa === "senior" ? '<span class="badge">Senior</span>' : ""}</span>
+            <span class="opt-main"><span class="opt-title">${esc(p.nombre)}</span>
             <span class="opt-sub">${ok ? esc(p.rol) : "No disponible a esa hora"}</span></span>
-            <span class="opt-price">${ok ? money(priceOf(srv, p)) : ""}</span>
           </button>`;
         }).join("")}
       </div>
@@ -426,7 +415,7 @@
         // text/plain evita el "preflight" de CORS con Google Apps Script
         const r = await fetch(API, { method: "POST", body: JSON.stringify({
           pro: pro.id, start, min: srv.min,
-          servicio: srv.nombre, precio: priceOf(srv, pro), sucursal: suc.nombre + " — " + suc.direccion,
+          servicio: srv.nombre, precio: priceOf(srv), sucursal: suc.nombre + " — " + suc.direccion,
           nombre: state.nombre.trim(), tel: state.tel.trim(), nota: state.nota.trim(),
         }) });
         const j = await r.json();
@@ -488,7 +477,7 @@
           <div class="ticket-row"><span>Hora</span><b>${state.hora} hs · ${srv.min} min</b></div>
           <div class="ticket-row"><span>Barbero</span><b>${esc(pro.nombre)}</b></div>
           <div class="ticket-row"><span>Dirección</span><b>${esc(suc.direccion)}</b></div>
-          <div class="ticket-row ticket-total"><span>Total</span><b>${money(priceOf(srv, pro))}</b></div>
+          <div class="ticket-row ticket-total"><span>Total</span><b>${money(priceOf(srv))}</b></div>
         </div>
         <div class="actions">
           <a class="btn btn-gold" href="${waLink(mensajeWA())}" target="_blank" rel="noopener">${API ? "Avisar por WhatsApp" : "Confirmar por WhatsApp"}</a>

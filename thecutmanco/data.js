@@ -1,8 +1,8 @@
 /* =========================================================
    DATOS DE LA BARBERÍA — editar acá precios, servicios,
    profesionales, sucursales y horarios.
-   Precios en pesos. "staff" = precio con el staff,
-   "senior" = precio con Javier. null = no disponible.
+   Precios en pesos, sin puntos (26000, no 26.000).
+   El precio es el mismo con cualquier barbero y en cualquier sucursal.
    ========================================================= */
 window.CUTMAN = {
   nombre: "The Cutman Co.",
@@ -44,15 +44,14 @@ window.CUTMAN = {
 
   profesionales: [
     // id: identificador interno (sin espacios ni acentos). No cambiarlo una vez que se usa.
-    // tarifa: "senior" = precio de la columna senior · "staff" = precio de la columna staff.
     // sucursales: en qué sucursal atiende (ids de arriba: "ven" o "vila").
     // foto: imagen cuadrada dentro de la carpeta img. null = muestra la inicial del nombre.
     // horarios (opcional): si no trabaja todo el horario del local, se le pone el suyo.
     //   Ej: horarios: { 1: [10, 16], 3: [14, 20], 6: [10, 19] }  → lunes, miércoles y sábado.
-    { id: "javier",   nombre: "Javier",   rol: "Master Barber", tarifa: "senior", sucursales: ["ven"],  foto: "img/javier.jpg" },
-    { id: "diego",    nombre: "Diego",    rol: "Barber",        tarifa: "staff",  sucursales: ["ven"],  foto: "img/diego.jpg" },
-    { id: "tadeo",    nombre: "Tadeo",    rol: "Barber",        tarifa: "staff",  sucursales: ["vila"], foto: "img/tadeo.jpg" },
-    { id: "emiliano", nombre: "Emiliano", rol: "Barber",        tarifa: "staff",  sucursales: ["vila"], foto: "img/emiliano.jpg" },
+    { id: "javier",   nombre: "Javier",   rol: "Master Barber", sucursales: ["ven"],  foto: "img/javier.jpg" },
+    { id: "diego",    nombre: "Diego",    rol: "Barber",         sucursales: ["ven"],  foto: "img/diego.jpg" },
+    { id: "tadeo",    nombre: "Tadeo",    rol: "Barber",         sucursales: ["vila"], foto: "img/tadeo.jpg" },
+    { id: "emiliano", nombre: "Emiliano", rol: "Barber",         sucursales: ["vila"], foto: "img/emiliano.jpg" },
   ],
 
   categorias: [
@@ -63,22 +62,22 @@ window.CUTMAN = {
   ],
 
   servicios: [
-    { id: "corte-diseno", cat: "corte", nombre: "Corte + Diseño + Lavado", min: 30, staff: 30000, senior: null },
-    { id: "corte-limpieza", cat: "corte", nombre: "Corte de Adulto + Limpieza Facial + Lavado", min: 30, staff: 26000, senior: 29000 },
+    { id: "corte-diseno", cat: "corte", nombre: "Corte + Diseño + Lavado", min: 30, precio: 30000 },
+    { id: "corte-limpieza", cat: "corte", nombre: "Corte de Adulto + Limpieza Facial + Lavado", min: 30, precio: 26000 },
 
-    { id: "shaver", cat: "combo", nombre: "Corte & Barba Shaver (express) + Limpieza Facial", min: 30, staff: 27000, senior: 30000 },
-    { id: "cb-limpieza", cat: "combo", nombre: "Corte & Barba c/ Toalla Caliente + Limpieza Facial + Lavado", min: 45, staff: 30000, senior: 33000, destacado: true },
-    { id: "cb-color", cat: "combo", nombre: "Corte & Barba c/ Toalla Caliente + Color p/ Barba", min: 45, staff: 50000, senior: 50000 },
+    { id: "shaver", cat: "combo", nombre: "Corte & Barba Shaver (express) + Limpieza Facial", min: 30, precio: 27000 },
+    { id: "cb-limpieza", cat: "combo", nombre: "Corte & Barba c/ Toalla Caliente + Limpieza Facial + Lavado", min: 45, precio: 30000, destacado: true },
+    { id: "cb-color", cat: "combo", nombre: "Corte & Barba c/ Toalla Caliente + Color p/ Barba", min: 45, precio: 50000 },
 
-    { id: "barba-toalla", cat: "barba", nombre: "Barba c/ Toalla Caliente", min: 30, staff: 21000, senior: 23000,
+    { id: "barba-toalla", cat: "barba", nombre: "Barba c/ Toalla Caliente", min: 30, precio: 21000,
       desc: "Hasta las barbas más completas pueden arruinarse por una mala definición de la línea del cuello." },
-    { id: "afeitado", cat: "barba", nombre: "Afeitado Tradicional (toalla caliente a navaja)", min: 30, staff: 21000, senior: 23000 },
-    { id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, staff: 26000, senior: 29000 },
+    { id: "afeitado", cat: "barba", nombre: "Afeitado Tradicional (toalla caliente a navaja)", min: 30, precio: 21000 },
+    { id: "rasurado", cat: "barba", nombre: "Rasurado Completo", min: 30, precio: 26000 },
 
-    { id: "nino", cat: "ninos", nombre: "Corte de Niño (-14) + Lavado", min: 30, staff: 24000, senior: 26000,
+    { id: "nino", cat: "ninos", nombre: "Corte de Niño (-14) + Lavado", min: 30, precio: 24000,
       desc: "La mejor atención también para los más chicos." },
-    { id: "dos-ninos", cat: "ninos", nombre: "2 Cortes Niños + Lavado", min: 45, staff: 43000, senior: 47000 },
-    { id: "adulto-nino", cat: "ninos", nombre: "Corte Adulto & Niño + Lavado", min: 45, staff: 45000, senior: 50000,
+    { id: "dos-ninos", cat: "ninos", nombre: "2 Cortes Niños + Lavado", min: 45, precio: 43000 },
+    { id: "adulto-nino", cat: "ninos", nombre: "Corte Adulto & Niño + Lavado", min: 45, precio: 45000,
       desc: "Incluye jugo, café, agua o cerveza." },
   ],
 };
