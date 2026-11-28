@@ -164,7 +164,7 @@
   function render() {
     const s = state.step;
     $("#bk-title").textContent = STEPS[s].title;
-    $("#bk-step-label").textContent = s < 5 ? `Paso ${s + 1} de 5` : "Listo";
+    $("#bk-step-label").innerHTML = (s < 5 ? `Paso ${s + 1} de 5` : "Listo") + (API ? "" : ' <span class="demo-tag">Demo · no se guarda</span>');
     $("#bk-bar").style.width = ((Math.min(s, 5) + 1) / 6 * 100) + "%";
     $("#bk-back").disabled = s === 0 || s === 5;
     $("#bk-foot").hidden = s === 5;

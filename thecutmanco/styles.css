@@ -380,3 +380,9 @@ main { max-width: 1080px; margin: 0 auto; }
 }
 .hero h1 { text-wrap: balance; }
 @media (max-width: 400px) { .br-wide { display: none; } }
+
+/* Aviso de modo demo (desaparece al conectar Google Calendar) */
+.demo-tag {
+  display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; vertical-align: 1px;
+  background: rgba(127,181,138,.14); color: var(--ok); font-size: 10px; letter-spacing: .08em;
+}
