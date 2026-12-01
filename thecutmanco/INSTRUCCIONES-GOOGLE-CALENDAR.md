@@ -20,6 +20,25 @@ Se usa **un solo Google Calendar para toda la barbería**. No hace falta crear u
 
 Para cancelar un turno, se borra el evento y el horario vuelve a quedar libre.
 
+### Aviso de cada turno nuevo
+
+Cada vez que alguien reserva desde la página, llega un **mail a la cuenta de la barbería** con el día, la hora, el servicio, el barbero y el WhatsApp del cliente. Con la app de **Gmail** instalada, llega como notificación al celular.
+
+- Para mandarlo a otros mails (por ejemplo, el de cada barbero): en `Code.gs`, completar `MAILS_AVISO` con los mails separados por coma.
+- Para desactivarlo: poner `AVISO_POR_MAIL: false`.
+
+### (Opcional) Usar el calendario personal de cada barbero
+
+Si un barbero anota sus cosas en su **propio** Google Calendar (médico, viajes, vacaciones), todo lo que tenga ahí puede bloquear su horario en la página automáticamente:
+
+1. El barbero, desde su Google Calendar, va a **Configuración** → su calendario → **Compartir con personas específicas** → agrega el mail de la barbería con el permiso **"Ver todos los detalles de los eventos"**.
+2. En la cuenta de la barbería, se abre el mail que llega y se toca **"Agregar este calendario"**.
+3. En el script (`Code.gs`), dentro de `CALENDARIOS_PERSONALES`, se pone el Gmail del barbero. Por ejemplo, `javier: 'javier@gmail.com',`.
+4. Se guarda y se publica de nuevo (**Implementar → Gestionar implementaciones → editar → Nueva versión**).
+5. Se ejecuta `probarConfiguracion`: tiene que decir `Calendario personal de javier: OK`.
+
+> La página **solo lee horarios**: nunca muestra los títulos ni los detalles de los eventos personales. Los eventos de **todo el día** (por ejemplo, "Vacaciones") bloquean el día completo.
+
 ---
 
 ## Configuración (una sola vez, unos 10 minutos, sin costo)
@@ -36,7 +55,7 @@ Para que cada barbero vea los turnos en su celular: en Google Calendar, entrá a
 2. Borrá lo que aparece y pegá todo el contenido de `google-apps-script/Code.gs`.
 3. Revisá que los nombres de `BARBEROS` y los `HORARIOS` sean los correctos.
 4. Guardá con el ícono de disquete.
-5. Arriba, elegí la función `probarConfiguracion` y tocá **Ejecutar**. Google va a pedir permisos: aceptalos. En el registro tiene que aparecer `Calendario OK`.
+5. Arriba, elegí la función `probarConfiguracion` y tocá **Ejecutar**. Google va a pedir permisos para el calendario y para mandar los mails de aviso: aceptalos. Si aparece **"Google no verificó esta app"**, tocá **Configuración avanzada → Ir a … (no seguro)**: el script es de ustedes. En el registro tiene que aparecer `Calendario OK`.
 
 ### 3. Publicarlo
 

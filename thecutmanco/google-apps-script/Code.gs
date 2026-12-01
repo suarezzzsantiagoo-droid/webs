@@ -11,6 +11,8 @@
  *   2. Los eventos cargados a mano: si el título tiene el nombre de un barbero
  *      ("Almuerzo Javier", "Turno Pedro con Tadeo") bloquean SOLO a ese barbero.
  *   3. Si el título no tiene ningún nombre ("Feriado", "Cerrado"), bloquea A TODOS.
+ *   4. (Opcional) Si un barbero comparte su Google Calendar personal, TODO lo que
+ *      tenga ahí (médico, viaje, vacaciones) bloquea su horario en la página.
  */
 
 const CONFIG = {
@@ -28,8 +30,23 @@ const CONFIG = {
     emiliano: 'Emiliano',
   },
 
+  // (Opcional) Calendario personal de cada barbero: su mail de Gmail.
+  // El barbero lo tiene que compartir con la cuenta de la barbería
+  // ("Ver todos los detalles de los eventos"). Vacío = no se usa.
+  CALENDARIOS_PERSONALES: {
+    javier: '',
+    diego: '',
+    tadeo: '',
+    emiliano: '',
+  },
+
   // Igual que en data.js. Día: 1 = lunes ... 7 = domingo. [apertura, cierre] en horas.
   HORARIOS: { 1: [10, 20], 2: [10, 20], 3: [10, 20], 4: [10, 20], 5: [10, 20], 6: [10, 19] },
+
+  // Aviso por mail de cada turno nuevo (llega como notificación de Gmail al celular).
+  // Vacío = se manda a la cuenta de la barbería. Se pueden poner varios separados por coma.
+  AVISO_POR_MAIL: true,
+  MAILS_AVISO: '',
 
   MAX_DIAS: 60,  // no se aceptan turnos más allá de esto
   COLOR_EVENTO: CalendarApp.EventColor.YELLOW,
@@ -58,6 +75,12 @@ function ocupados(from, to) {
     const ids = barberosDe(ev);
     if (ids.length) ids.forEach(function (id) { busy[id].push(rango); });
     else all.push(rango);
+  });
+  // calendarios personales: todo lo que tengan bloquea a ese barbero
+  Object.keys(busy).forEach(function (id) {
+    eventosPersonales(id, new Date(from), new Date(Math.min(to, limite))).forEach(function (ev) {
+      busy[id].push([ev.getStartTime().getTime(), ev.getEndTime().getTime()]);
+    });
   });
   return { ok: true, busy: busy, all: all };
 }
@@ -91,7 +114,7 @@ function doPost(e) {
       const ids = barberosDe(ev);
       return ids.length === 0 || ids.indexOf(pro) >= 0;
     });
-    if (choca) return json({ ok: false, error: 'ocupado' });
+    if (choca || eventosPersonales(pro, inicio, fin).length > 0) return json({ ok: false, error: 'ocupado' });
 
     const barbero = CONFIG.BARBEROS[pro];
     const ev = cal.createEvent(barbero + ' · ' + texto(d.servicio, 120) + ' — ' + nombre, inicio, fin, {
@@ -109,6 +132,7 @@ function doPost(e) {
     });
     ev.setTag('barbero', pro);
     ev.setColor(CONFIG.COLOR_EVENTO);
+    avisarPorMail(barbero, inicio, d, nombre, tel, telDigitos);
     return json({ ok: true, id: ev.getId() });
   } catch (err) {
     return json({ ok: false, error: String(err.message || err) });
@@ -123,6 +147,48 @@ function calendario() {
   const cal = CONFIG.CALENDARIO_ID ? CalendarApp.getCalendarById(CONFIG.CALENDARIO_ID) : CalendarApp.getDefaultCalendar();
   if (!cal) throw new Error('no se encontró el calendario');
   return cal;
+}
+
+/** Manda un mail a la barbería con el turno nuevo. Si falla, el turno igual queda reservado. */
+function avisarPorMail(barbero, inicio, d, nombre, tel, telDigitos) {
+  if (!CONFIG.AVISO_POR_MAIL) return;
+  try {
+    const para = CONFIG.MAILS_AVISO || Session.getEffectiveUser().getEmail();
+    const tz = CONFIG.ZONA_HORARIA;
+    const dia = Utilities.formatDate(inicio, tz, 'dd/MM') + ' ' + Utilities.formatDate(inicio, tz, 'HH:mm') + ' h';
+    MailApp.sendEmail({
+      to: para,
+      subject: '✂️ Nuevo turno: ' + dia + ' — ' + barbero + ' — ' + nombre,
+      body: [
+        'Nuevo turno reservado desde la página:',
+        '',
+        'Día y hora: ' + dia,
+        'Servicio: ' + texto(d.servicio, 120),
+        'Barbero: ' + barbero,
+        'Sucursal: ' + texto(d.sucursal, 200),
+        'Cliente: ' + nombre,
+        'WhatsApp: ' + tel + '  →  https://wa.me/' + telDigitos,
+        d.nota ? 'Comentario: ' + texto(d.nota, 300) : '',
+        '',
+        'Ya está agendado en el Google Calendar. Para cancelarlo, borrá el evento.',
+      ].filter(function (l, i, a) { return l !== '' || a[i - 1] !== ''; }).join('\n'),
+    });
+  } catch (err) {
+    // sin aviso, pero el turno ya quedó en el calendario
+  }
+}
+
+/** Eventos del calendario personal de un barbero (si lo compartió). Si no hay o no se
+ *  puede leer, devuelve [] para que la página siga funcionando igual. */
+function eventosPersonales(id, desde, hasta) {
+  const mail = (CONFIG.CALENDARIOS_PERSONALES || {})[id];
+  if (!mail) return [];
+  try {
+    const cal = CalendarApp.getCalendarById(mail);
+    return cal ? cal.getEvents(desde, hasta) : [];
+  } catch (err) {
+    return [];
+  }
 }
 
 /** ids de los barberos a los que corresponde un evento ([] = es para todos). */
@@ -145,7 +211,7 @@ function dentroDeHorario(inicio, fin) {
   return mismoDia && minutos(inicio) >= h[0] * 60 && minutos(fin) <= h[1] * 60;
 }
 
-function sinAcentos(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function sinAcentos(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function texto(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
 
 function json(obj) {
@@ -159,4 +225,10 @@ function probarConfiguracion() {
   const r = ocupados(Date.now(), Date.now() + 7 * 864e5);
   Object.keys(r.busy).forEach(function (id) { Logger.log(id + ': ' + r.busy[id].length + ' eventos en 7 días'); });
   Logger.log('Para todos: ' + r.all.length + ' eventos en 7 días');
+  Object.keys(CONFIG.CALENDARIOS_PERSONALES || {}).forEach(function (id) {
+    const mail = CONFIG.CALENDARIOS_PERSONALES[id];
+    if (!mail) return;
+    const cal = CalendarApp.getCalendarById(mail);
+    Logger.log(cal ? 'Calendario personal de ' + id + ': OK' : 'Calendario personal de ' + id + ': NO se pudo leer (' + mail + '). ¿Lo compartió con esta cuenta?');
+  });
 }
