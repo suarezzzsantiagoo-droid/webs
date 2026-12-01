@@ -45,7 +45,7 @@ Hay dos formas:
 
 ### 5. Conectar Google Calendar
 
-Seguí `INSTRUCCIONES-GOOGLE-CALENDAR.md` con la **cuenta de Google de la barbería**. Al final pegás la URL en `data.js` como `apiUrl`. Hasta que se haga, la página funciona en **modo demo**: los turnos no se guardan, el cliente solo manda el WhatsApp.
+Seguí `INSTRUCCIONES-GOOGLE-CALENDAR.md` con la **cuenta de Google de la barbería**. Al final pegás la URL en `data.js` como `apiUrl`. Hasta que se haga, la página funciona **solo con WhatsApp**: se ofrecen todos los horarios del local, el cliente manda el pedido por WhatsApp y la barbería se lo confirma a mano.
 
 > Antes de entregarla, reservá **un turno de prueba real**, fijate que aparezca en el calendario y borralo.
 

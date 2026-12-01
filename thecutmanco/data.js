@@ -15,7 +15,7 @@ window.CUTMAN = {
 
   /* Google Calendar (uno solo para toda la barbería):
      pegá acá la URL de la "Aplicación web" de Google Apps Script
-     (ver INSTRUCCIONES-GOOGLE-CALENDAR.md). Vacío = modo demo con horarios simulados. */
+     (ver INSTRUCCIONES-GOOGLE-CALENDAR.md). Vacío = sin calendario: se ofrecen todos los horarios y el pedido llega por WhatsApp. */
   apiUrl: "",
 
   horarios: {

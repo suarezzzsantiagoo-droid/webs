@@ -25,4 +25,11 @@ Página web de **The Cutman Co. — Barber & Outfitters** (Tigre, Buenos Aires) 
 
 ## Probarla en la compu
 
-Abrí `index.html` en el navegador. Sin Google Calendar conectado (`apiUrl` vacío en `data.js`), funciona en **modo demo**, con horarios ocupados simulados.
+Abrí `index.html` en el navegador.
+
+## Cómo llegan los turnos
+
+- **Sin Google Calendar** (`apiUrl` vacío en `data.js`): se ofrecen todos los horarios del local. Al confirmar, se abre WhatsApp con el pedido ya escrito, listo para mandarlo al número de la barbería, y la barbería responde confirmando. No hace falta servidor.
+- **Con Google Calendar**: solo se muestran los horarios libres de cada barbero y el turno queda agendado solo.
+
+El número de WhatsApp está en un solo lugar: `whatsapp` en `data.js`.

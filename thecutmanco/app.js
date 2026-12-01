@@ -23,7 +23,7 @@
     : `<span class="${cls}">${esc(p.nombre[0])}</span>`;
 
   /* ---------------- Landing ---------------- */
-  $("#wa-hero").href = waLink("Hola! Quiero hacer una consulta.");
+  $("#wa-hero").href = waLink();
   if (D.rating) $("#hero-rating").innerHTML = `<span class="stars" aria-hidden="true">★★★★★</span> ${Number(D.rating.estrellas).toFixed(1)} · ${esc(D.rating.resenas)} reseñas`;
   else $("#hero-rating").remove();
   if (D.promo) $("#hero-promo").innerHTML = `<span class="tag">${esc(D.promo)}</span>`;
@@ -95,7 +95,7 @@
   ];
   const ANY = "any";
   const state = { step: 0, sucursal: null, servicio: null, fecha: null, hora: null, pro: null, asignado: null,
-    nombre: "", tel: "", nota: "", sending: false, error: "" };
+    nombre: "", tel: "", nota: "", sending: false, error: "", footError: "" };
   // Agenda de la sucursal: { status, busy: { [barberoId]: [[ini, fin], ...] }, all: [[ini, fin], ...] }
   let agenda = null;
 
@@ -125,7 +125,7 @@
   }
   function close() { modal.hidden = true; document.body.classList.remove("no-scroll"); }
   function reset() {
-    Object.assign(state, { step: 0, sucursal: null, servicio: null, fecha: null, hora: null, pro: null, asignado: null, nota: "", error: "" });
+    Object.assign(state, { step: 0, sucursal: null, servicio: null, fecha: null, hora: null, pro: null, asignado: null, nota: "", error: "", footError: "" });
   }
 
   document.querySelectorAll("[data-open-booking]").forEach((b) => b.addEventListener("click", () => open()));
@@ -135,9 +135,15 @@
   $("#bk-close").addEventListener("click", close);
   modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) close(); });
-  $("#bk-back").addEventListener("click", () => { if (state.step > 0 && !state.sending) { state.step--; state.error = ""; render(); } });
+  $("#bk-back").addEventListener("click", () => { if (state.step > 0 && !state.sending) { state.step--; state.error = ""; state.footError = ""; render(); } });
   next.addEventListener("click", async () => {
-    if (state.step === 4) { if (validate()) await confirmBooking(); return; }
+    state.footError = "";
+    if (state.step === 4) {
+      if (!validate()) return;
+      if (API) await confirmBooking();
+      else enviarWhatsApp();  // sin servidor: abre WhatsApp con el pedido escrito
+      return;
+    }
     state.step++; state.error = ""; render();
   });
 
@@ -154,8 +160,8 @@
 
   function render() {
     const s = state.step;
-    $("#bk-title").textContent = STEPS[s].title;
-    $("#bk-step-label").innerHTML = (s < 5 ? `Paso ${s + 1} de 5` : "Listo") + (API ? "" : ' <span class="demo-tag">Demo · no se guarda</span>');
+    $("#bk-title").textContent = s === 5 && !API ? "¡Ya casi!" : STEPS[s].title;
+    $("#bk-step-label").textContent = s < 5 ? `Paso ${s + 1} de 5` : "Listo";
     $("#bk-bar").style.width = ((Math.min(s, 5) + 1) / 6 * 100) + "%";
     $("#bk-back").disabled = s === 0 || s === 5;
     $("#bk-foot").hidden = s === 5;
@@ -172,13 +178,13 @@
     if (state.sucursal) html = `<strong>${esc(getSuc().nombre)}</strong>`;
     if (srv) html = `<strong>${esc(srv.nombre)}</strong>${money(priceOf(srv))} · ${srv.min} min`;
     if (srv && state.fecha && state.hora) html = `<strong>${esc(srv.nombre)}</strong>${fmtFechaCorta(state.fecha)} · ${state.hora} hs${pro ? " · " + esc(pro.nombre) : ""}`;
-    $("#bk-summary").innerHTML = html;
+    $("#bk-summary").innerHTML = state.footError ? `<span class="bk-err" role="alert">${esc(state.footError)}</span>` : html;
   }
 
   // Selección genérica: actualiza estado sin re-render completo
   function bindOpts(key, after) {
     body.querySelectorAll("[data-val]").forEach((b) => b.addEventListener("click", () => {
-      state[key] = b.dataset.val;
+      state[key] = b.dataset.val; state.footError = "";
       body.querySelectorAll("[data-val]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       if (after) after();
       next.disabled = !canContinue();
@@ -230,8 +236,8 @@
   /* --- Disponibilidad ---
      Un horario está libre si al menos un barbero de la sucursal que hace ese servicio
      trabaja a esa hora y no tiene nada en el calendario.
-     Con apiUrl se lee el Google Calendar; sin apiUrl (demo) los ocupados se simulan. */
-  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967295; }
+     Con apiUrl se lee el Google Calendar; sin apiUrl se ofrecen todos los horarios del local
+     y el pedido llega por WhatsApp para que la barbería lo confirme. */
 
   async function loadAgenda(force) {
     if (!API || (!force && agenda && agenda.status !== "error")) return;
@@ -261,7 +267,7 @@
     return !!h && toMin(hora) >= h[0] * 60 && toMin(hora) + dur <= h[1] * 60;
   }
   function ocupado(p, iso, hora, dur) {
-    if (!API) return hash(iso + hora + p.id) < 0.42;
+    if (!API) return false;  // sin Google Calendar no hay ocupados: la barbería confirma por WhatsApp
     const s = slotStart(iso, hora).getTime(), e = s + dur * 60000;
     const overlap = ([bs, be]) => s < be && e > bs;
     return (agenda.busy[p.id] || []).some(overlap) || agenda.all.some(overlap);
@@ -343,7 +349,7 @@
         `<button class="slot" data-hora="${s.hora}" aria-pressed="${state.hora === s.hora}" ${s.libre ? "" : "disabled aria-label='" + s.hora + " ocupado'"}>${s.hora}</button>`).join("")}</div>`;
     }).join("");
     wrap.querySelectorAll("[data-hora]").forEach((b) => b.addEventListener("click", () => {
-      state.hora = b.dataset.hora; state.pro = null;
+      state.hora = b.dataset.hora; state.pro = null; state.footError = "";
       wrap.querySelectorAll("[data-hora]").forEach((x) => x.setAttribute("aria-pressed", x === b));
       next.disabled = !canContinue(); renderSummary();
     }));
@@ -386,27 +392,50 @@
       ${state.error ? `<p class="alert">${esc(state.error)}</p>` : ""}
       <label class="field" id="f-nombre"><span>Nombre y apellido</span>
         <input id="in-nombre" autocomplete="name" maxlength="80" value="${esc(state.nombre)}" placeholder="Ej: Juan Pérez">
-        <div class="err">Ingresá tu nombre.</div></label>
+</label>
       <label class="field" id="f-tel"><span>WhatsApp</span>
         <input id="in-tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" value="${esc(state.tel)}" placeholder="Ej: 11 6225 8491">
-        <div class="err">Ingresá un número válido (mínimo 8 dígitos).</div></label>
+</label>
       <label class="field"><span>Comentario (opcional)</span>
         <textarea id="in-nota" rows="2" maxlength="300" placeholder="Algo que debamos saber">${esc(state.nota)}</textarea></label>
       <p class="policy">Si no podés venir, avisanos con anticipación así liberamos el turno.</p>`;
     ["nombre", "tel", "nota"].forEach((k) => $("#in-" + k).addEventListener("input", (e) => {
       state[k] = e.target.value; const f = $("#f-" + k); if (f) f.classList.remove("invalid");
+      if (state.footError) { state.footError = ""; renderSummary(); }
     }));
   }
+  // No se abre WhatsApp si falta el horario, el nombre o un teléfono de al menos 8 dígitos.
   function validate() {
+    if (!state.fecha || !state.hora || !state.pro) {
+      state.footError = "Te falta elegir un horario."; state.step = 2; render();
+      const slot = body.querySelector(".slot:not([disabled])"); if (slot) slot.focus();
+      return false;
+    }
     const okN = state.nombre.trim().length >= 2, okT = state.tel.replace(/\D/g, "").length >= 8;
     $("#f-nombre").classList.toggle("invalid", !okN);
     $("#f-tel").classList.toggle("invalid", !okT);
-    if (!okN) $("#in-nombre").focus(); else if (!okT) $("#in-tel").focus();
+    if (!okN) { state.footError = "Te falta completar tu nombre."; $("#in-nombre").focus(); }
+    else if (!okT) { state.footError = "Revisá tu número de WhatsApp."; $("#in-tel").focus(); }
+    renderSummary();
     return okN && okT;
   }
 
+  function guardarCliente() {
+    try { localStorage.setItem("cutman-cliente", JSON.stringify({ nombre: state.nombre.trim(), tel: state.tel.trim() })); } catch (e) { /* sin storage */ }
+  }
+
+  // Abre WhatsApp (wa.me) con el pedido ya escrito, listo para mandarlo a la barbería.
+  function enviarWhatsApp() {
+    guardarCliente();
+    const url = waLink(mensajeWA());
+    state.step = 5; render();
+    const w = window.open(url, "_blank");
+    if (w) { try { w.opener = null; } catch (e) { /* */ } }
+    else location.href = url;  // si el navegador bloqueó la ventana nueva
+  }
+
   async function confirmBooking() {
-    try { localStorage.setItem("cutman-cliente", JSON.stringify({ nombre: state.nombre.trim(), tel: state.tel.trim() })); } catch (e) { /* */ }
+    guardarCliente();
     state.error = "";
     if (API) {
       state.sending = true; render();
@@ -440,18 +469,29 @@
     state.step = 5; render();
   }
 
+  // "Martes 02/12"
+  const fmtDia = (iso) => {
+    const d = parseISO(iso), dia = DIAS_LARGO[d.getDay()];
+    return dia[0].toUpperCase() + dia.slice(1) + " " + String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+  };
+
   function mensajeWA() {
-    const srv = getSrv(), pro = finalPro(), suc = getSuc();
+    const srv = getSrv(), pro = finalPro(), suc = getSuc(), linea = "────────────";
     return [
-      API ? `Hola! Reservé un turno en ${D.nombre}:` : `Hola! Quiero confirmar mi turno en ${D.nombre}:`,
-      `• Servicio: ${srv.nombre}`,
-      `• Barbero: ${pro.nombre}`,
-      `• Sucursal: ${suc.nombre}`,
-      `• Día: ${fmtFechaLarga(state.fecha)} a las ${state.hora} hs`,
-      `• Nombre: ${state.nombre.trim()}`,
-      `• Tel: ${state.tel.trim()}`,
-      state.nota.trim() ? `• Comentario: ${state.nota.trim()}` : "",
-    ].filter(Boolean).join("\n");
+      API ? "✂️ *TURNO RESERVADO*" : "✂️ *NUEVO TURNO*",
+      linea,
+      `💈 *Servicio:* ${srv.nombre}`,
+      `📅 *Día:* ${fmtDia(state.fecha)}`,
+      `🕒 *Hora:* ${state.hora} h`,
+      `📍 *Sucursal:* ${suc.nombre}`,
+      `💇‍♂️ *Barbero:* ${pro.nombre}`,
+      linea,
+      `👤 *Nombre:* ${state.nombre.trim()}`,
+      `📱 *WhatsApp:* ${state.tel.trim()}`,
+      state.nota.trim() ? `📝 *Comentario:* ${state.nota.trim()}` : null,
+      linea,
+      API ? "¡Hola! Reservé este turno desde la página." : "¡Hola! Quiero reservar este turno. ¿Me lo confirman?",
+    ].filter((x) => x !== null).join("\n");
   }
 
   function gcalLink() {
@@ -469,8 +509,9 @@
     body.innerHTML = `
       <div class="done">
         <div class="done-icon">✓</div>
-        <h3>Te esperamos, ${esc(state.nombre.trim().split(" ")[0])}.</h3>
-        <p>${API ? "Tu turno ya quedó agendado." : "Enviá el mensaje por WhatsApp para confirmar tu turno."}</p>
+        ${API ? `<h3>Te esperamos, ${esc(state.nombre.trim().split(" ")[0])}.</h3>
+        <p>Tu turno ya quedó agendado.</p>` : `<h3>Listo, ${esc(state.nombre.trim())}.</h3>
+        <p>Se abrió WhatsApp con tu pedido: tocá Enviar y te confirmamos el turno</p>`}
         <div class="ticket">
           <div class="ticket-head">${avatar(pro)}<div><p class="eyebrow" style="margin-bottom:6px">${esc(suc.nombre)}</p><h3>${esc(srv.nombre)}</h3></div></div>
           <div class="ticket-row"><span>Día</span><b>${fmtFechaLarga(state.fecha)}</b></div>
@@ -479,11 +520,16 @@
           <div class="ticket-row"><span>Dirección</span><b>${esc(suc.direccion)}</b></div>
           <div class="ticket-row ticket-total"><span>Total</span><b>${money(priceOf(srv))}</b></div>
         </div>
-        <div class="actions">
-          <a class="btn btn-gold" href="${waLink(mensajeWA())}" target="_blank" rel="noopener">${API ? "Avisar por WhatsApp" : "Confirmar por WhatsApp"}</a>
+        <div class="actions">${API ? `
+          <a class="btn btn-gold" href="${waLink(mensajeWA())}" target="_blank" rel="noopener">Avisar por WhatsApp</a>
           <a class="btn btn-ghost" href="${gcalLink()}" target="_blank" rel="noopener">Agregar a mi Google Calendar</a>
-          <a class="btn btn-ghost" href="${suc.mapa}" target="_blank" rel="noopener">Cómo llegar</a>
+          <a class="btn btn-ghost" href="${suc.mapa}" target="_blank" rel="noopener">Cómo llegar</a>` : `
+          <a class="btn btn-gold" id="wa-again" href="${waLink(mensajeWA())}" target="_blank" rel="noopener">Abrir WhatsApp de nuevo</a>
+          <button class="btn btn-ghost" id="cambiar">Cambiar algo</button>`}
         </div>
       </div>`;
+    // "Cambiar algo": vuelve a la reserva con todo lo elegido, para modificar lo que haga falta
+    const cambiar = $("#cambiar");
+    if (cambiar) cambiar.addEventListener("click", () => { state.step = 1; render(); });
   }
 })();
