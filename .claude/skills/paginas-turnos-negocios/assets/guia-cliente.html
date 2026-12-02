@@ -1,0 +1,146 @@
+<!-- Plantilla de guía para el cliente (2 páginas). Reemplazar todos los {{...}}.
+     Necesita "listo.png" (captura de la pantalla final de la reserva en celular) en la misma carpeta.
+     Si el negocio no tiene sucursales o profesionales, sacar esas líneas del ejemplo.
+     Convertir con scripts/guia-a-pdf-e-imagenes.js -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{NOMBRE}} — Guía de la página de turnos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm; }
+  :root { --ink: #1d1813; --muted: #6b5f52; --gold: #a67c3d; --gold-soft: #f3e8d6; --line: #e4d9c8; --dark: #0c0a08; --ok: #2f7a45; --warn: #9a4b1c; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; background: #fff; }
+  h1, h2, h3 { font-family: "Playfair Display", Georgia, serif; font-weight: 500; margin: 0; }
+  h2 { font-size: 19pt; margin: 0 0 4mm; padding-top: 1mm; }
+  h3 { font-size: 12.5pt; margin: 3.8mm 0 1.8mm; }
+  p { margin: 0 0 2.5mm; }
+  a { color: var(--gold); }
+  .eyebrow { color: var(--gold); font-size: 8pt; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; margin: 0 0 2mm; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  section { break-inside: avoid; }
+
+  /* Portada */
+  .cover { background: var(--dark); color: #f1e9dc; border-radius: 6mm; padding: 14mm 12mm 12mm; position: relative; overflow: hidden; }
+  .cover::after { content: ""; position: absolute; right: -40mm; top: -40mm; width: 120mm; height: 120mm; background: radial-gradient(circle, rgba(201,162,106,.28), transparent 60%); }
+  .brand { font-family: "Playfair Display", serif; letter-spacing: .06em; }
+  .brand small { font-size: 9pt; color: #c9a26a; letter-spacing: .12em; }
+  .brand b { font-size: 24pt; font-weight: 700; margin: 0 2mm; }
+  .cover h1 { font-size: 27pt; line-height: 1.12; margin: 9mm 0 4mm; position: relative; z-index: 1; }
+  .cover p { color: #cdbfac; font-size: 11pt; position: relative; z-index: 1; }
+  .link-box { margin-top: 7mm; display: inline-block; border: 1px solid #c9a26a; border-radius: 3mm; padding: 3mm 5mm; position: relative; z-index: 1; }
+  .link-box span { display: block; font-size: 7.5pt; letter-spacing: .2em; text-transform: uppercase; color: #c9a26a; }
+  .link-box b { font-size: 14pt; color: #fff; font-weight: 600; }
+
+  .toc { margin-top: 8mm; display: grid; grid-template-columns: 1fr 1fr; gap: 2.5mm 6mm; }
+  .toc div { display: flex; gap: 3mm; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 2mm; }
+  .toc b { color: var(--gold); font-family: "Playfair Display", serif; font-size: 13pt; }
+
+  /* Componentes */
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  .steps > li { counter-increment: s; position: relative; padding: 0 0 2.2mm 11mm; break-inside: avoid; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: -0.3mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--dark); color: #e0c08e; font-weight: 700; font-size: 9pt; display: grid; place-items: center; }
+  .steps ul { margin: 1mm 0 0; padding-left: 5mm; }
+  .steps ul li { margin-bottom: .8mm; }
+  .box { border: 1px solid var(--line); border-radius: 3mm; padding: 3.5mm 4.5mm; margin: 3mm 0; background: #fcfaf6; break-inside: avoid; }
+  .box.gold { background: var(--gold-soft); border-color: #e6d2b0; }
+  .box.warn { background: #fdf1ea; border-color: #f0cdb8; }
+  .box.ok { background: #eef7f0; border-color: #c9e4d1; }
+  .box > b:first-child { display: block; margin-bottom: 1mm; }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: .6mm 2mm; border-radius: 1.5mm; background: var(--dark); color: #e0c08e; vertical-align: 1px; }
+  code, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 9pt; background: #f2ece2; padding: .3mm 1.2mm; border-radius: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 9.8pt; break-inside: avoid; }
+  th, td { text-align: left; padding: 2mm 2.5mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .two { display: grid; grid-template-columns: 1fr 58mm; gap: 7mm; align-items: start; }
+  .two-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .phone { width: 58mm; border-radius: 5mm; border: 2mm solid #111; overflow: hidden; box-shadow: 0 2mm 6mm rgba(0,0,0,.15); }
+  .phone img { display: block; width: 100%; }
+  .wa { background: #e7ffdb; border-radius: 3mm; padding: 3mm 4mm; font-size: 9.3pt; line-height: 1.45; white-space: pre-line; border: 1px solid #cfeebd; font-family: Inter, sans-serif; }
+  .muted { color: var(--muted); }
+  .en { color: var(--muted); font-weight: 400; font-size: .92em; }
+  .small { font-size: 9pt; }
+  .check { list-style: none; padding: 0; margin: 0; }
+  .check li { padding: 1.6mm 0 1.6mm 8mm; position: relative; border-bottom: 1px dashed var(--line); }
+  .check li::before { content: ""; position: absolute; left: 0; top: 2.2mm; width: 4.2mm; height: 4.2mm; border: 1.5px solid var(--gold); border-radius: 1mm; }
+  .foot { margin-top: 6mm; padding-top: 3mm; border-top: 1px solid var(--line); font-size: 8.5pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ================= 1. PORTADA ================= -->
+<div class="page">
+  <div class="cover">
+    <div class="brand"><b>{{NOMBRE}}</b></div>
+    <h1>Su nueva página<br>de turnos online</h1>
+    <p>Cómo funciona y cómo empezar a usarla.</p>
+    <div class="link-box"><span>El link de su página</span><b>{{LINK}}</b></div>
+  </div>
+
+  <div class="box gold" style="margin-top:8mm">
+    <b>En resumen</b>
+    <p style="margin:0">La página ya funciona: el cliente elige sucursal, servicio, día, horario y barbero, y les llega un <b>WhatsApp al número del local</b> con el pedido ya escrito, para que ustedes se lo confirmen.</p>
+  </div>
+
+  <h3>📲 Para empezar a usarla</h3>
+  <ol class="steps">
+    <li>Pongan el link <b>{{LINK}}</b> en la <b>bio del Instagram</b> o en el <b>Linktree</b>, en lugar del de AgendaPro.</li>
+    <li>Impriman el <b>código QR</b> que les mandé y pónganlo en el local (mostrador, espejo o tarjetas).</li>
+    <li>Si quieren, súmenlo también a su perfil de <b>Google Maps</b>, en "Reservas" o "Sitio web".</li>
+  </ol>
+
+  <table style="margin-top:6mm">
+    <tr><th>Concepto</th><th>Costo</th></tr>
+    <tr><td>La página online</td><td><b>Gratis</b>, sin abono mensual</td></tr>
+    <tr><td>Google Calendar y los avisos por mail</td><td><b>Gratis</b></td></tr>
+    <tr><td>WhatsApp y Google Maps</td><td><b>Gratis</b></td></tr>
+  </table>
+</div>
+
+<!-- ================= 2. CÓMO FUNCIONA HOY ================= -->
+<div class="page">
+  <p class="eyebrow">Paso a paso</p>
+  <h2>Cómo funciona hoy</h2>
+  <div class="two">
+    <div>
+      <ol class="steps">
+        <li>El cliente entra al link (desde el Instagram, el Linktree o un QR) y toca <b>"Reservá tu turno"</b>.</li>
+        <li>Elige <b>sucursal → servicio → día y horario → barbero</b> y completa su nombre y su WhatsApp.</li>
+        <li>Toca <b>"Confirmar turno"</b> y se le abre WhatsApp con el pedido ya escrito, dirigido al <b>{{WHATSAPP_LOCAL}}</b>.</li>
+        <li>El cliente toca Enviar y a ustedes les llega un mensaje así:</li>
+      </ol>
+      <div class="wa"><b>NUEVO TURNO</b>
+────────────
+<b>Servicio:</b> {{EJEMPLO_SERVICIO}}
+<b>Día:</b> Martes 02/12
+<b>Hora:</b> 16:30 h
+<b>Sucursal:</b> {{EJEMPLO_SUCURSAL}}
+<b>Barbero:</b> {{EJEMPLO_PROFESIONAL}}
+────────────
+<b>Nombre:</b> Martín Ruiz
+<b>WhatsApp:</b> 11 4444 5555
+────────────
+¡Hola! Quiero reservar este turno. ¿Me lo confirman?</div>
+      <ol class="steps" start="5" style="counter-reset: s 4; margin-top:3mm">
+        <li>Ustedes <b>responden confirmando</b> (o proponen otro horario) y lo anotan en su agenda.</li>
+      </ol>
+    </div>
+    <div class="phone"><img src="listo.png" alt="Pantalla final de la reserva"></div>
+  </div>
+  <div class="box warn">
+    <b>⚠️ Importante</b>
+    <p style="margin:0">La página <b>no sabe qué horarios ya están ocupados</b>: ofrece todos los del local. Por eso, antes de confirmar cada pedido, fíjense en su agenda que ese horario y ese barbero estén libres.</p>
+  </div>
+  <div class="box gold">
+    <b>⭐ Opcional: conectar su Google Calendar</b>
+    <p style="margin:0">Si quieren, <b>se las conecto yo</b>: la página va a mostrar <b>solo los horarios libres</b> de cada barbero, los turnos se van a agendar solos y les va a llegar un <b>aviso por mail</b> con cada reserva. Ustedes solo tienen que <b>compartirme su Google Calendar</b> (les explico cómo en 2 minutos). Sin costo.</p>
+  </div>
+  <div class="foot">Cualquier duda, escríbanme por WhatsApp. · {{NOMBRE}}</div>
+</div>
+
+</body>
+</html>
